@@ -45,7 +45,6 @@ auth.json
 Thumbs.db
 
 # Packages and logs
-*.zip
 npm-debug.log*
 yarn-error.log
 Homestead.json

@@ -1,13 +1,14 @@
 @extends('layouts.site')
-@section('title', 'News and updates')
+@section('title', $meta->title)
 
 @section('content')
-    <x-page-header title="News and Updates" intro="Stories, event updates, awareness messages and announcements." image="images/art/header-news.svg" />
+    <x-page-header :title="$meta->title" :intro="$meta->intro" :image="$meta->image" />
     <x-with-sidebar heading="Related pages" :links="[
         ['label' => 'Programmes', 'url' => route('programmes'), 'icon' => 'calendar-days'],
         ['label' => 'Our work', 'url' => route('our-work'), 'icon' => 'compass'],
         ['label' => 'Get involved', 'url' => route('get-involved'), 'icon' => 'heart-handshake'],
     ]">
+        <x-page-body :page="$meta" />
         <div class="grid gap-5 sm:grid-cols-2">
             @forelse ($posts as $post)
                 <x-card :url="route('news.show', $post->slug)" :title="$post->title" :image="$post->image ?? ''" :badge="$post->category">{{ $post->excerpt }}</x-card>

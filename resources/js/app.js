@@ -72,3 +72,37 @@ document.querySelectorAll('[data-toggle]').forEach((button) => {
         button.setAttribute('aria-expanded', String(!hidden));
     });
 });
+
+/* Admin: insert a picture into page text. */
+document.querySelectorAll('[data-md-upload]').forEach((button) => {
+    const field = document.getElementById(button.dataset.mdUpload);
+    const status = document.querySelector(`[data-md-status="${button.dataset.mdUpload}"]`);
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.jpg,.jpeg,.png,.webp', hidden: true });
+    button.after(input);
+    button.addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+        const file = input.files[0];
+        if (!file) return;
+        status.textContent = 'Uploading…';
+        const body = new FormData();
+        body.append('image', file);
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                body,
+                headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', Accept: 'application/json' },
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.errors?.image?.[0] || 'Upload failed.');
+            const alt = file.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim() || 'Picture';
+            const markdown = `\n\n![${alt}](${data.url})\n\n`;
+            const at = field.selectionStart ?? field.value.length;
+            field.value = field.value.slice(0, at) + markdown + field.value.slice(field.selectionEnd ?? at);
+            field.focus();
+            status.textContent = 'Image added to the text. Remember to press Save.';
+        } catch (error) {
+            status.textContent = error.message;
+        }
+        input.value = '';
+    });
+});

@@ -1,15 +1,15 @@
 @extends('layouts.site')
-@section('title', 'Get involved')
+@section('title', $meta->title)
 
 @section('content')
-    <x-page-header title="Get Involved" intro="Volunteer, collaborate, share your expertise or support the organisation." image="images/art/header-involved.svg" />
+    <x-page-header :title="$meta->title" :intro="$meta->intro" :image="$meta->image" />
     <x-with-sidebar heading="Related pages" :links="[
         ['label' => 'Who we work with', 'url' => route('about', 'who-we-work-with'), 'icon' => 'handshake'],
         ['label' => 'Programmes', 'url' => route('programmes'), 'icon' => 'calendar-days'],
         ['label' => 'Our values', 'url' => route('about', 'values'), 'icon' => 'scale'],
         ['label' => 'Contact us', 'url' => route('contact'), 'icon' => 'mail'],
     ]">
-        <p>Chiyanjano is being developed step by step, and the people who join now help shape it.</p>
+        <x-page-body :page="$meta" />
         <div class="mt-6 grid gap-5 sm:grid-cols-2">
             @foreach ([
                 ['hand-helping', 'Volunteer', 'Give your time to awareness activities, outreach and programme support.', 'I would like to volunteer'],
@@ -25,6 +25,5 @@
                 </div>
             @endforeach
         </div>
-        <p class="mt-6 rounded-xl bg-brand-50 p-4 text-sm">While our registration is in progress, please contact us before sending any donation so we can confirm what is possible.</p>
     </x-with-sidebar>
 @endsection

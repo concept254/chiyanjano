@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Contact us')
+@section('title', $meta->title)
 
 @php
     $s = \App\Models\Setting::map();
@@ -18,12 +18,13 @@
 @endphp
 
 @section('content')
-    <x-page-header title="Contact Us" intro="Questions, partnership ideas or offers to help: send us a message." image="images/art/header-contact.svg" />
+    <x-page-header :title="$meta->title" :intro="$meta->intro" :image="$meta->image" />
     <x-with-sidebar heading="Related pages" :links="[
         ['label' => 'FAQs', 'url' => route('faqs'), 'icon' => 'circle-question-mark'],
         ['label' => 'Services', 'url' => route('services'), 'icon' => 'hand-heart'],
         ['label' => 'Get involved', 'url' => route('get-involved'), 'icon' => 'heart-handshake'],
     ]">
+        <x-page-body :page="$meta" />
         <div class="grid gap-4 sm:grid-cols-2">
             @foreach ($details as [$icon, $label, $value, $url])
                 <div class="card flex gap-4 p-5">
@@ -34,6 +35,32 @@
                 </div>
             @endforeach
         </div>
+
+        @if ($branches->isNotEmpty())
+            <h2 class="mb-4 mt-10">Our branches</h2>
+            <div class="space-y-8">
+                @foreach ($branches as $country => $list)
+                    <section>
+                        <h3 class="mb-3 flex items-center gap-2 text-base"><x-icon name="globe" class="size-5 text-brand-700" /> {{ $country }}</h3>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            @foreach ($list as $b)
+                                <div class="card p-5">
+                                    <h4 class="font-semibold text-brand-900">{{ $b->name }}@if ($b->city)<span class="font-normal text-slate-500"> · {{ $b->city }}</span>@endif</h4>
+                                    <ul class="mt-3 space-y-2 text-sm">
+                                        @if ($b->address)<li class="flex gap-2"><x-icon name="map-pin" class="mt-0.5 size-4 shrink-0 text-brand-700" /><span class="whitespace-pre-line">{{ $b->address }}</span></li>@endif
+                                        @if ($b->phone)<li class="flex gap-2"><x-icon name="phone" class="mt-0.5 size-4 shrink-0 text-brand-700" /><a href="tel:{{ preg_replace('/[^\d+]/', '', $b->phone) }}" class="underline">{{ $b->phone }}</a></li>@endif
+                                        @if ($b->email)<li class="flex gap-2"><x-icon name="mail" class="mt-0.5 size-4 shrink-0 text-brand-700" /><a href="mailto:{{ $b->email }}" class="break-all underline">{{ $b->email }}</a></li>@endif
+                                        @if ($b->whatsapp)<li class="flex gap-2"><x-icon name="message-circle" class="mt-0.5 size-4 shrink-0 text-brand-700" /><a href="https://wa.me/{{ preg_replace('/\D+/', '', $b->whatsapp) }}" class="underline">{{ $b->whatsapp }}</a></li>@endif
+                                        @if ($b->hours)<li class="flex gap-2"><x-icon name="clock" class="mt-0.5 size-4 shrink-0 text-brand-700" /><span>{{ $b->hours }}</span></li>@endif
+                                        @if (is_numeric($b->latitude) && is_numeric($b->longitude))<li class="flex gap-2"><x-icon name="external-link" class="mt-0.5 size-4 shrink-0 text-brand-700" /><a href="https://www.openstreetmap.org/?mlat={{ $b->latitude }}&amp;mlon={{ $b->longitude }}#map=15/{{ $b->latitude }}/{{ $b->longitude }}" target="_blank" rel="noopener" class="underline">View on map</a></li>@endif
+                                    </ul>
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endforeach
+            </div>
+        @endif
 
         <h2 class="mt-10">Send a message</h2>
         <p class="mt-1 text-sm">Please do not include sensitive health details here. If you are in danger, <a href="{{ route('urgent-help') }}" class="font-semibold underline">get urgent help</a>.</p>

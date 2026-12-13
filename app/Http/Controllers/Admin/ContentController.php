@@ -15,7 +15,14 @@ class ContentController extends Controller
     {
         $config = $this->config($resource);
         $query = $config['model']::query();
-        $resource === 'posts' || $resource === 'pages' ? $query->latest('id') : $query->ordered();
+        if (isset($config['kinds'])) {
+            $query->whereIn('kind', $config['kinds']);
+        }
+        match ($resource) {
+            'posts', 'pages' => $query->latest('id'),
+            'main-pages' => $query->orderBy('id'),
+            default => $query->ordered(),
+        };
 
         return view('admin.content.index', ['resource' => $resource, 'config' => $config, 'items' => $query->paginate(25)]);
     }
@@ -23,6 +30,7 @@ class ContentController extends Controller
     public function create(string $resource)
     {
         $config = $this->config($resource);
+        abort_unless($config['can_create'] ?? true, 404);
 
         return view('admin.content.form', ['resource' => $resource, 'config' => $config, 'item' => new $config['model']]);
     }
@@ -30,6 +38,7 @@ class ContentController extends Controller
     public function store(Request $request, string $resource)
     {
         $config = $this->config($resource);
+        abort_unless($config['can_create'] ?? true, 404);
 
         return $this->save($request, $resource, new $config['model']);
     }
@@ -38,19 +47,21 @@ class ContentController extends Controller
     {
         $config = $this->config($resource);
 
-        return view('admin.content.form', ['resource' => $resource, 'config' => $config, 'item' => $config['model']::findOrFail($id)]);
+        return view('admin.content.form', ['resource' => $resource, 'config' => $config, 'item' => $this->find($config, $id)]);
     }
 
     public function update(Request $request, string $resource, int $id)
     {
-        return $this->save($request, $resource, $this->config($resource)['model']::findOrFail($id));
+        return $this->save($request, $resource, $this->find($this->config($resource), $id));
     }
 
     public function destroy(string $resource, int $id)
     {
-        $item = $this->config($resource)['model']::findOrFail($id);
-        // The footer links to these pages.
-        if ($resource === 'pages' && in_array($item->slug, ['privacy', 'terms', 'safeguarding'], true)) {
+        $config = $this->config($resource);
+        abort_unless($config['can_delete'] ?? true, 404);
+        $item = $this->find($config, $id);
+        // The footer links to the legal pages.
+        if ($resource === 'pages' && $item->kind !== 'custom') {
             return back()->withErrors(['delete' => 'This page is required. Edit or unpublish it instead.']);
         }
         ActivityLog::record('content_deleted', "Deleted from {$resource}: #{$item->id}", $item);
@@ -100,8 +111,11 @@ class ContentController extends Controller
                 }
             }
         }
-        if ($resource === 'pages' && in_array($item->slug, ['privacy', 'terms', 'safeguarding'], true)) {
+        if ($resource === 'pages' && $item->exists && $item->kind !== 'custom') {
             $data['slug'] = $item->slug;
+        }
+        if (! $item->exists && isset($config['kind'])) {
+            $data['kind'] = $config['kind'];
         }
         if ($resource === 'posts' && empty($data['published_at'])) {
             $data['published_at'] = $item->published_at ?? now();
@@ -111,6 +125,17 @@ class ContentController extends Controller
         ActivityLog::record('content_saved', "Saved in {$resource}: #{$item->id}", $item);
 
         return redirect()->route('admin.content.index', $resource)->with('status', $config['singular'].' saved.');
+    }
+
+    /** Finds an item, keeping each admin screen to its own kind of page. */
+    private function find(array $config, int $id)
+    {
+        $query = $config['model']::query();
+        if (isset($config['kinds'])) {
+            $query->whereIn('kind', $config['kinds']);
+        }
+
+        return $query->findOrFail($id);
     }
 
     private function config(string $resource): array

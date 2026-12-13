@@ -1,8 +1,8 @@
 @extends('layouts.site')
-@section('title', 'Get urgent help')
+@section('title', $meta->title)
 
 @section('content')
-    <x-page-header title="Get Urgent Help" intro="You do not have to face this alone. These services can help now." image="images/art/header-help.svg" />
+    <x-page-header :title="$meta->title" :intro="$meta->intro" :image="$meta->image" />
     <div class="wrap section max-w-4xl">
         <div class="flex gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5">
             <x-icon name="triangle-alert" class="size-6 text-amber-700" />
@@ -22,6 +22,7 @@
                 </li>
             @endforeach
         </ul>
+        <div class="mt-6"><x-page-body :page="$meta" /></div>
         <p class="mt-6 text-sm">Telling a trusted friend, family member, teacher or health worker how you are feeling is also a good step.</p>
     </div>
 @endsection

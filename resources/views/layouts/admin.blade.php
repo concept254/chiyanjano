@@ -12,7 +12,7 @@
             ['Service requests', 'clipboard-list', route('admin.requests.index'), request()->routeIs('admin.requests.*')],
             ['Messages', 'inbox', route('admin.messages.index'), request()->routeIs('admin.messages.*')],
         ],
-        'Website' => array_map($content, ['slides', 'pages', 'posts', 'faqs', 'team']),
+        'Website' => array_map($content, ['main-pages', 'slides', 'pages', 'posts', 'faqs', 'team', 'branches']),
         'Offering' => array_map($content, ['focus-areas', 'programmes', 'services', 'products', 'helplines']),
     ];
     if ($user->isSuperAdmin()) {

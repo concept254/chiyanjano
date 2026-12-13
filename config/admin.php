@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Branch;
 use App\Models\Faq;
 use App\Models\FocusArea;
 use App\Models\Helpline;
@@ -38,11 +39,29 @@ return [
             'secondary_url' => $f('Second button link', 'text', $link),
             'image' => $image,
         ] + $tail),
-        'pages' => $resource(Page::class, 'Pages', 'Page', 'file-text', ['title', 'slug', 'is_published'], [
+        'main-pages' => $resource(Page::class, 'Main pages', 'Page', 'layout-template', ['title', 'slug'], [
+            'title' => $f('Heading', 'text', ['required', 'string', 'max:190']),
+            'intro' => $f('Intro under the heading', 'textarea', ['nullable', 'string', 'max:500']),
+            'image' => $f('Header background image (JPG, PNG or WebP, up to 3 MB; leave empty for the built-in artwork)', 'image'),
+            'body' => $f('Text on the page (you can add pictures with the button)', 'markdown', ['nullable', 'string', 'max:30000']),
+        ]) + ['kinds' => ['main'], 'kind' => 'main', 'can_create' => false, 'can_delete' => false, 'labels' => ['slug' => 'Page address']],
+        'pages' => $resource(Page::class, 'Other pages', 'Page', 'file-text', ['title', 'slug', 'is_published'], [
             'title' => $title, 'slug' => $slug,
             'intro' => $f('Intro shown in the page header', 'textarea', ['nullable', 'string', 'max:500']),
-            'body' => $body, 'image' => $image, 'is_published' => $published,
-        ]),
+            'body' => $body, 'image' => $f('Header background image (JPG, PNG or WebP, up to 3 MB)', 'image'), 'is_published' => $published,
+        ]) + ['kinds' => ['legal', 'custom'], 'kind' => 'custom'],
+        'branches' => $resource(Branch::class, 'Branches', 'Branch', 'map-pinned', ['name', 'country', 'is_published'], [
+            'name' => $f('Branch name', 'text', ['required', 'string', 'max:190']),
+            'country' => $f('Country', 'text', ['required', 'string', 'max:80']),
+            'city' => $f('City or town', 'text', ['nullable', 'string', 'max:80']),
+            'address' => $f('Address', 'textarea', ['nullable', 'string', 'max:500']),
+            'phone' => $f('Phone', 'text', ['nullable', 'string', 'max:60']),
+            'email' => $f('Email', 'text', ['nullable', 'email', 'max:190']),
+            'whatsapp' => $f('WhatsApp number with country code', 'text', ['nullable', 'string', 'max:30']),
+            'hours' => $f('Opening hours'),
+            'latitude' => $f('Map latitude (optional, e.g. -15.7861)', 'text', ['nullable', 'numeric', 'between:-90,90']),
+            'longitude' => $f('Map longitude (optional, e.g. 35.0058)', 'text', ['nullable', 'numeric', 'between:-180,180']),
+        ] + $tail),
         'focus-areas' => $resource(FocusArea::class, 'Our work', 'Focus area', 'compass', ['title', 'sort', 'is_published'], $basic + $tail),
         'programmes' => $resource(Programme::class, 'Programmes', 'Programme', 'calendar-days', ['title', 'status', 'is_published'], $basic + [
             'status' => $f('Status', 'select', ['required', 'in:planned,active,completed'], ['options' => ['planned' => 'Planned', 'active' => 'Active', 'completed' => 'Completed']]),

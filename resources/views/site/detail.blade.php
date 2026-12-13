@@ -3,7 +3,7 @@
 @section('description', $item->summary)
 
 @section('content')
-    <x-page-header :title="$item->title" :intro="$item->summary" :image="'images/art/'.$header.'.svg'" :crumbs="[$title => route($section)]" />
+    <x-page-header :title="$item->title" :intro="$item->summary" :image="$meta->image" :crumbs="[$title => route($section)]" />
     <x-with-sidebar :heading="'More in '.$title" :links="$siblings->map(fn ($s) => ['label' => $s->title, 'url' => route($section.'.show', $s->slug), 'icon' => $s->icon])->all()">
         <x-img :src="$item->image" :alt="$item->title" class="mb-6 aspect-[16/6] rounded-xl" />
         <div class="mb-5 flex flex-wrap items-center gap-3">

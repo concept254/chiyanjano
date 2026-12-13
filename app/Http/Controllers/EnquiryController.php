@@ -13,7 +13,10 @@ class EnquiryController extends Controller
 {
     public function contact()
     {
-        return view('site.contact');
+        return view('site.contact', [
+            'meta' => \App\Models\Page::header('contact'),
+            'branches' => \App\Models\Branch::published()->ordered()->get()->groupBy('country'),
+        ]);
     }
 
     public function send(Request $request)

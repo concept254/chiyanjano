@@ -15,7 +15,7 @@ class TransferData extends Command
     /** Content and accounts only. Service requests, messages and logs are not moved: they are private and encrypted with the APP_KEY. */
     private const TABLES = [
         'users', 'settings', 'slides', 'focus_areas', 'programmes', 'services', 'products',
-        'pages', 'posts', 'faqs', 'team_members', 'helplines', 'subscribers',
+        'pages', 'posts', 'faqs', 'team_members', 'helplines', 'branches', 'subscribers',
     ];
 
     public function handle(): int
@@ -69,7 +69,11 @@ class TransferData extends Command
         } finally {
             Schema::enableForeignKeyConstraints();
         }
-        $this->info('Imported. Now delete the JSON file from the server.');
+        // Files exported before page kinds existed carry no "kind": restore the legal pages.
+        if (Schema::hasColumn('pages', 'kind')) {
+            DB::table('pages')->whereIn('slug', ['privacy', 'terms', 'safeguarding'])->update(['kind' => 'legal']);
+        }
+        $this->info('Imported. Run "php artisan db:seed --force" to restore any missing main pages, then delete the JSON file from the server.');
 
         return self::SUCCESS;
     }

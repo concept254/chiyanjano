@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\RequestController;
 use App\Http\Controllers\Admin\SystemController;
+use App\Http\Controllers\Admin\UploadController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -90,6 +91,8 @@ Route::middleware(['auth', 'approved', 'staff'])->prefix('admin')->name('admin.'
         Route::put('/{id}', 'update')->whereNumber('id')->name('update');
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
     });
+
+    Route::post('/uploads', UploadController::class)->middleware('throttle:30,1')->name('upload');
 
     Route::get('/export/{type}', ExportController::class)->name('export');
 

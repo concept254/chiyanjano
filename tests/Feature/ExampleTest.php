@@ -47,7 +47,9 @@ class ExampleTest extends TestCase
         $paths = ['/admin', '/admin/signups', '/admin/users', '/admin/requests', '/admin/messages', '/admin/subscribers', '/admin/settings', '/admin/logs'];
         foreach (array_keys(config('admin.resources')) as $resource) {
             $paths[] = "/admin/content/{$resource}";
-            $paths[] = "/admin/content/{$resource}/create";
+            if (config("admin.resources.{$resource}.can_create") !== false) {
+                $paths[] = "/admin/content/{$resource}/create";
+            }
         }
         $paths[] = '/admin/content/services/1/edit';
 
@@ -111,5 +113,55 @@ class ExampleTest extends TestCase
         $this->actingAs($this->user('admin'))->post('/admin/content/products', ['title' => 'Wellness Guide', 'icon' => 'book-open', 'summary' => 'A guide.', 'is_published' => '1'])
             ->assertSessionHasNoErrors();
         $this->get('/products/wellness-guide')->assertOk();
+    }
+
+    public function test_admin_can_edit_a_main_page_header_and_text(): void
+    {
+        $page = \App\Models\Page::where('slug', 'contact')->where('kind', 'main')->firstOrFail();
+        $this->actingAs($this->user('admin'))->put("/admin/content/main-pages/{$page->id}", [
+            'title' => 'Reach Chiyanjano', 'intro' => 'We reply within two days.',
+            'body' => "Hello there.\n\n![Our office](/uploads/content/office.jpg)",
+        ])->assertSessionHasNoErrors();
+
+        $this->get('/contact')->assertOk()->assertSee('Reach Chiyanjano')->assertSee('We reply within two days.')
+            ->assertSee('Hello there.')->assertSee('/uploads/content/office.jpg', false);
+        $this->assertSame('contact', $page->fresh()->slug);
+    }
+
+    public function test_main_pages_cannot_be_added_or_deleted_and_are_not_served_as_custom_pages(): void
+    {
+        $page = \App\Models\Page::where('slug', 'about')->where('kind', 'main')->firstOrFail();
+        $this->actingAs($this->user('admin'));
+        $this->delete("/admin/content/main-pages/{$page->id}")->assertNotFound();
+        $this->get('/admin/content/main-pages/create')->assertNotFound();
+        $this->get('/page/about')->assertNotFound();
+        $this->get('/admin/content/pages/'.$page->id.'/edit')->assertNotFound();
+    }
+
+    public function test_branches_are_listed_by_country_on_the_contact_page(): void
+    {
+        $this->actingAs($this->user('admin'))->post('/admin/content/branches', [
+            'name' => 'Lilongwe Office', 'country' => 'Malawi', 'city' => 'Lilongwe', 'phone' => '+265 999 000 111',
+            'latitude' => '-13.9626', 'longitude' => '33.7741', 'sort' => '1', 'is_published' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->post('/admin/content/branches', ['name' => 'Harare Hub', 'country' => 'Zimbabwe', 'sort' => '2', 'is_published' => '1'])->assertSessionHasNoErrors();
+        $this->post('/admin/content/branches', ['name' => 'Hidden Desk', 'country' => 'Zambia', 'sort' => '3', 'is_published' => '0'])->assertSessionHasNoErrors();
+
+        $this->get('/contact')->assertOk()->assertSee('Our branches')->assertSee('Malawi')->assertSee('Lilongwe Office')
+            ->assertSee('Zimbabwe')->assertSee('Harare Hub')->assertSee('mlat=-13.9626', false)->assertDontSee('Hidden Desk');
+    }
+
+    public function test_staff_can_upload_an_image_for_page_text(): void
+    {
+        $file = \Illuminate\Http\UploadedFile::fake()->image('team photo.jpg', 600, 400);
+        $response = $this->actingAs($this->user('admin'))->post('/admin/uploads', ['image' => $file], ['Accept' => 'application/json'])->assertOk();
+        $url = $response->json('url');
+        $this->assertStringStartsWith('/uploads/content/', $url);
+        $this->assertFileExists(public_path(ltrim($url, '/')));
+        @unlink(public_path(ltrim($url, '/')));
+
+        $this->post('/admin/uploads', ['image' => \Illuminate\Http\UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertStatus(422);
+        auth()->logout();
+        $this->actingAs($this->user('member'))->post('/admin/uploads', ['image' => $file])->assertForbidden();
     }
 }

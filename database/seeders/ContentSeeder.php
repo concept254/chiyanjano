@@ -6,6 +6,7 @@ use App\Models\Faq;
 use App\Models\FocusArea;
 use App\Models\Helpline;
 use App\Models\Page;
+use App\Support\Headers;
 use App\Models\Post;
 use App\Models\Programme;
 use App\Models\Service;
@@ -201,7 +202,16 @@ class ContentSeeder extends Seeder
                 "## Our commitments\n\n- Treat every person with dignity and without judgement\n- Handle personal information carefully and respect privacy\n- Never publish personal stories or photographs without appropriate permission\n- Plan activities with appropriate safeguarding arrangements\n\n## Limits of confidentiality\n\nIf a child or adult may be at risk of serious harm, we may need to involve people or services who can help keep them safe.\n\n## Raising a concern\n\nUse our [contact page](/contact). If someone is in immediate danger, see [Get urgent help](/urgent-help)."],
         ];
         foreach ($pages as [$slug, $title, $intro, $body]) {
-            Page::firstOrCreate(['slug' => $slug], compact('title', 'intro', 'body'));
+            Page::firstOrCreate(['slug' => $slug], ['kind' => 'legal'] + compact('title', 'intro', 'body'));
+        }
+
+        // One editable record per main page. Existing records are never overwritten.
+        $bodies = [
+            'about' => "Chiyanjano Social and Mental Wellness is a growing, community focused organisation in Malawi working to promote mental wellness, social wellbeing, peer support, youth empowerment and community connection.\n\nWe aim to help create communities where people feel safe to speak, seek support, learn, connect and grow.",
+            'get-involved' => "Chiyanjano is being developed step by step, and the people who join now help shape it.\n\nWhile our registration is in progress, please contact us before sending any donation so we can confirm what is possible.",
+        ];
+        foreach (Headers::DEFAULTS as $slug => [$title, $intro]) {
+            Page::firstOrCreate(['slug' => $slug], ['kind' => 'main', 'title' => $title, 'intro' => $intro, 'body' => $bodies[$slug] ?? null]);
         }
     }
 }

@@ -19,7 +19,13 @@
                     <label class="label" for="{{ $name }}">{{ $field['label'] }}</label>
                     @if (in_array($field['type'], ['textarea', 'markdown']))
                         <textarea class="input" id="{{ $name }}" name="{{ $name }}" rows="{{ $field['type'] === 'markdown' ? 14 : 3 }}">{{ $value }}</textarea>
-                        @if ($field['type'] === 'markdown')<p class="mt-1 text-xs text-slate-500">Formatting: ## Heading, - list item, **bold**, [link text](https://address)</p>@endif
+                        @if ($field['type'] === 'markdown')
+                            <div class="mt-2 flex flex-wrap items-center gap-3">
+                                <button type="button" class="btn-ghost btn-sm" data-md-upload="{{ $name }}" data-url="{{ route('admin.upload') }}"><x-icon name="image-plus" class="size-3.5" /> Insert image</button>
+                                <span class="text-xs text-slate-500" data-md-status="{{ $name }}" role="status"></span>
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500">Formatting: ## Heading, - list item, **bold**, [link text](https://address). "Insert image" uploads a picture and adds it where your cursor is.</p>
+                        @endif
                     @elseif ($field['type'] === 'select')
                         <select class="input" id="{{ $name }}" name="{{ $name }}">
                             @foreach ($field['options'] as $key => $label)<option value="{{ $key }}" @selected($value === $key)>{{ $label }}</option>@endforeach

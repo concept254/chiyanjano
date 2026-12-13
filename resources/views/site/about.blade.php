@@ -1,6 +1,6 @@
 @extends('layouts.site')
-@section('title', $title)
-@section('description', $intro)
+@section('title', $meta->title)
+@section('description', $meta->intro)
 
 @php
     $links = [
@@ -15,15 +15,10 @@
 @endphp
 
 @section('content')
-    <x-page-header :title="$title" :intro="$intro" image="images/art/header-about.svg" :crumbs="$section ? ['About Us' => route('about')] : []" />
+    <x-page-header :title="$meta->title" :intro="$meta->intro" :image="$meta->image" :crumbs="$section ? ['About Us' => route('about')] : []" />
     <x-with-sidebar heading="About Chiyanjano" :links="$links">
         <div class="space-y-12">
-            @if (! $section)
-                <div class="prose-site">
-                    <p>Chiyanjano Social and Mental Wellness is a growing, community focused organisation in Malawi working to promote mental wellness, social wellbeing, peer support, youth empowerment and community connection.</p>
-                    <p>We aim to help create communities where people feel safe to speak, seek support, learn, connect and grow.</p>
-                </div>
-            @endif
+            <x-page-body :page="$meta" />
             @if (! $section || $section === 'our-story')@include('site.partials.story')@endif
             @if (! $section || $section === 'vision-and-mission')@include('site.partials.vision', ['full' => (bool) $section])@endif
             @if (! $section || $section === 'values')@include('site.partials.values')@endif
